@@ -1,7 +1,7 @@
 ///Default silo scale value
-#define SOVL_WAR_SILO_SCALE 2
+#define SOVL_WAR_SILO_SCALE 1.8
 ///Min silo scale value, at higher pop
-#define SOVL_WAR_MIN_SILO_SCALE 1.4
+#define SOVL_WAR_MIN_SILO_SCALE 1
 ///At this pop or under, we use the max silo scale value
 #define SOVL_WAR_MIN_POP_BASE 50
 
@@ -15,7 +15,6 @@
 		/datum/job/terragov/command/captain = 1,
 		/datum/job/terragov/command/fieldcommander = 1,
 		/datum/job/terragov/command/staffofficer = 4,
-		/datum/job/terragov/command/pilot = 1,
 		/datum/job/terragov/command/transportofficer = 1,
 		/datum/job/terragov/engineering/chief = 1,
 		/datum/job/terragov/engineering/tech = 2,
@@ -28,18 +27,18 @@
 		/datum/job/terragov/command/transport_crewman = 1,
 		/datum/job/terragov/command/assault_crewman = 0,
 		/datum/job/terragov/silicon/ai = 1,
-		/datum/job/terragov/squad/engineer = 1,
+		/datum/job/terragov/squad/engineer = 3,
 		/datum/job/terragov/squad/corpsman = 1,
-		/datum/job/terragov/squad/smartgunner = 1,
+		/datum/job/terragov/squad/smartgunner = 2,
 		/datum/job/terragov/squad/leader = 1,
 		/datum/job/terragov/squad/standard = -1,
 		/datum/job/xenomorph = FREE_XENO_AT_START,
 		/datum/job/xenomorph/queen = 1
 	)
 	job_points_needed_by_job_type = list(
-		/datum/job/terragov/squad/smartgunner = 20,
+		/datum/job/terragov/squad/smartgunner = 15,
 		/datum/job/terragov/squad/corpsman = 5,
-		/datum/job/terragov/squad/engineer = 5,
+		/datum/job/terragov/squad/engineer = 3,
 		/datum/job/xenomorph = NUCLEAR_WAR_LARVA_POINTS_NEEDED,
 	)
 
@@ -47,22 +46,23 @@
 		/datum/xeno_caste/queen = 8,
 		/datum/xeno_caste/king = 12,
 	)
+	max_xeno_leaders = 1
 	restricted_castes = list(/datum/xeno_caste/wraith, /datum/xeno_caste/hivemind)
 
 /datum/game_mode/infestation/sovl_war/post_setup()
 	. = ..()
-	//testing only
 	addtimer(CALLBACK(src, PROC_REF(enable_pods)), deploy_time_lock)
 	for(var/obj/machinery/computer/camera_advanced/remote_fob/computer AS in GLOB.remote_fob_computers)
-		computer.metal_remaining += 100
-		computer.plasteel_remaining += 50
+		computer.metal_remaining += 150
+		computer.plasteel_remaining += 10
 
 	SSpoints.add_strategic_psy_points(XENO_HIVE_NORMAL, 1400)
 	SSpoints.add_tactical_psy_points(XENO_HIVE_NORMAL, 300)
+
 	GLOB.loadout_role_essential_set[SQUAD_LEADER][/obj/item/binoculars/fire_support] = 1
 	GLOB.loadout_role_essential_set[FIELD_COMMANDER][/obj/item/binoculars/fire_support] = 1
 	if(GLOB.vending_records[/obj/machinery/vending/weapon]) //you've seriously fucked up if marines have no weapon vendors
-		var/datum/vending_product/record = new (null, /obj/item/storage/box/crate/sentry_sniper, 3, tab = "Heavy Weapons")
+		var/datum/vending_product/record = new (null, /obj/item/storage/box/crate/sentry_sniper, 4, tab = "Heavy Weapons")
 		GLOB.vending_records[/obj/machinery/vending/weapon] += record
 
 	for(var/obj/effect/landmark/corpsespawner/corpse AS in GLOB.corpse_landmarks_list)
@@ -84,6 +84,36 @@
 	silo_scaling = LERP(SOVL_WAR_SILO_SCALE, SOVL_WAR_MIN_SILO_SCALE, clamp((length(GLOB.player_list) / SOVL_WAR_MIN_POP_BASE) - 1, 0, 1))
 	return ..()
 
+/datum/game_mode/infestation/sovl_war/update_silo_death_timer(datum/hive_status/silo_owner)
+	if(!(silo_owner.hive_flags & HIVE_CAN_COLLAPSE_FROM_SILO))
+		return
+
+	//handle potential stopping
+	if(round_stage != INFESTATION_MARINE_DEPLOYMENT)
+		if(siloless_hive_timer)
+			deltimer(siloless_hive_timer)
+			siloless_hive_timer = null
+		return
+	if(length(GLOB.xeno_resin_silos_by_hive[XENO_HIVE_NORMAL]))
+		if(siloless_hive_timer)
+			deltimer(siloless_hive_timer)
+			siloless_hive_timer = null
+			silo_owner.xeno_message("A new silo has been laid! Hive collapse has been averted. Defend it and recorrupt generators to prevent future collapse.", "xenoannounce", 6, TRUE)
+			priority_announce("A new silo has been laid! Destroy the new silo before generators are recorrupted to resume hive collapse.", "Hive Collapse Averted", type = ANNOUNCEMENT_PRIORITY)
+		return
+
+	//handle starting
+	if(siloless_hive_timer)
+		return
+
+	silo_owner.xeno_message("We don't have any silos! The hive will collapse if nothing is done.", "xenoannounce", 6, TRUE)
+	priority_announce("Psychic distress waves detected from the xenomorph hive, imminent hive collapse in [NUCLEAR_WAR_SILO_COLLAPSE * 0.1] seconds. Prevent xenomorphs from laying a new silo.",
+	"Imminent Hive Collapse Detected",
+	type = ANNOUNCEMENT_PRIORITY)
+
+	siloless_hive_timer = addtimer(CALLBACK(src, PROC_REF(siloless_hive_collapse)), NUCLEAR_WAR_SILO_COLLAPSE, TIMER_STOPPABLE)
+	signal_siloless_collapse()
+
 /datum/game_mode/infestation/sovl_war/orphan_hivemind_collapse()
 	if(round_finished)
 		return
@@ -91,10 +121,6 @@
 		round_finished = MODE_INFESTATION_M_MINOR
 		return
 	round_finished = MODE_INFESTATION_M_MAJOR
-
-/datum/game_mode/infestation/sovl_war/get_hivemind_collapse_countdown()
-	var/eta = timeleft(orphan_hive_timer) MILLISECONDS
-	return !isnull(eta) ? round(eta) : 0
 
 /datum/game_mode/infestation/sovl_war/check_finished()
 	if(round_finished)
@@ -158,6 +184,7 @@
 		return TRUE
 	return FALSE
 
+///Enables pods, but they can only be used for a single drop
 /datum/game_mode/infestation/sovl_war/proc/enable_pods()
 	for(var/obj/structure/droppod/pod AS in GLOB.droppod_list)
 		pod.allow_sovl_drop()

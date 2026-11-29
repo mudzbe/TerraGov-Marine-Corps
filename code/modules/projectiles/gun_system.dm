@@ -87,9 +87,9 @@
 	var/cock_message_delay = 1 SECONDS
 
 	///Sound of cocking the gun.
-	var/cocked_sound = null
+	var/cocked_sound = 'sound/weapons/guns/interact/cocked.ogg'
 	///Sounds of opening the guns reciever. (DBs, Martinis opening.)
-	var/opened_sound = null
+	var/opened_sound = 'sound/weapons/guns/interact/shotgun_open.ogg'
 
 	///World.time of the last cock.
 	var/last_cocked
@@ -838,8 +838,6 @@
 /obj/item/weapon/gun/proc/Fire()
 	if(!target || !(gun_user || istype(loc, /obj/machinery/deployable/mounted/sentry)) || !(CHECK_BITFIELD(deployment_flags, IS_DEPLOYED) || able_to_fire(gun_user)) || windup_checked == WEAPON_WINDUP_CHECKING)
 		return NONE
-	if(gun_fire_angle && (get_between_angles(Get_Angle(get_turf(src), target), dir2angle(loc.dir)) > (gun_fire_angle / 2)))
-		return NONE
 	if(windup_delay && windup_checked == WEAPON_WINDUP_NOT_CHECKED)
 		windup_checked = WEAPON_WINDUP_CHECKING
 		if(windup_sound)
@@ -897,11 +895,11 @@
 		if(inactive_gun.rounds && !(inactive_gun.gun_features_flags & GUN_WIELDED_FIRING_ONLY))
 			inactive_gun.last_fired = max(world.time - fire_delay * (1 - akimbo_additional_delay), inactive_gun.last_fired)
 			gun_user.swap_hand()
-	heat_amount += heat_per_fire
-	if(!(datum_flags & DF_ISPROCESSING))
-		START_PROCESSING(SSprocessing, src)
+
 	if(!heat_per_fire)
 		return AUTOFIRE_CONTINUE
+
+	heat_amount += heat_per_fire
 	if(heat_amount >= 100)
 		STOP_PROCESSING(SSprocessing, src)
 		var/obj/effect/abstract/particle_holder/overheat_smoke = new(src, /particles/overheat_smoke)
@@ -911,6 +909,8 @@
 		overheat_timer = addtimer(CALLBACK(src, PROC_REF(complete_overheat), overheat_smoke), overheat_time, TIMER_STOPPABLE)
 		heat_meter.animate_change(0, overheat_time)
 		return NONE
+	if(!(datum_flags & DF_ISPROCESSING))
+		START_PROCESSING(SSprocessing, src)
 	heat_meter.animate_change(heat_amount/100, fire_delay)
 	return AUTOFIRE_CONTINUE
 
@@ -950,9 +950,19 @@
 				proj_scatter = max(0, proj_scatter + max(0, movement_acc_penalty_mult))
 
 	projectile_to_fire.accuracy += gun_accuracy_mod //additive added after move delay mult
-	proj_scatter = max(proj_scatter, 0)
+	proj_scatter = clamp(proj_scatter, 0, 45)
 
 	var/firing_angle = get_angle_with_scatter((gun_user || get_turf(src)), target, proj_scatter, projectile_to_fire.p_x, projectile_to_fire.p_y)
+
+	if(gun_fire_angle)
+		if(abs(firing_angle - dir2angle(loc.dir)) > gun_fire_angle) //if we shooting in the complete opposite direction we just shoot forwards.
+			//This typically occurs due to byond not mouse polling, so if we move towards and past the thing we clicked on, we are trying to shoot backwards, unless we move our mouse
+			firing_angle = dir2angle(loc.dir) + rand(-proj_scatter, proj_scatter)
+		else //otherwise we just clamp the firing angle to the gun's firing angle, plus scatter
+			var/low_angle = dir2angle(loc.dir) - (gun_fire_angle * 0.5) - proj_scatter
+			var/high_angle = dir2angle(loc.dir) + (gun_fire_angle * 0.5) + proj_scatter
+
+			firing_angle = clamp(firing_angle, low_angle, high_angle)
 
 	//Finally, make with the pew pew!
 	if(!ismovable(projectile_to_fire))

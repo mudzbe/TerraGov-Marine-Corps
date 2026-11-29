@@ -103,8 +103,8 @@
 	. = ..()
 	. += span_notice("It has [obj_integrity]/[max_integrity] integrity left.")
 
-/obj/machinery/deployable/floodlight/welder_act(mob/living/user, obj/item/I)
-	return welder_repair_act(user, I, repair_amount, 4 SECONDS)
+/obj/machinery/deployable/floodlight/welder_act(mob/user, obj/item/tool)
+	return welder_repair_act(user, tool, repair_amount, 4 SECONDS)
 
 /obj/machinery/deployable/floodlight/turn_light(user, toggle_on)
 	. = ..()
@@ -120,6 +120,8 @@
 		set_light(0)
 	playsound(src,'sound/machines/click.ogg', 15, 1, SHORT_SOUND_RANGE)
 	update_icon()
+
+/obj/machinery/deployable/floodlight/attack_hand(mob/living/user)
 	turn_light(user, !light_on)
 
 /obj/machinery/deployable/floodlight/update_icon_state()

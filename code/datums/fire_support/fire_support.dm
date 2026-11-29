@@ -33,10 +33,14 @@
 	var/start_visual = /obj/effect/temp_visual/dropship_flyby
 	///sound when impact starts
 	var/start_sound = 'sound/effects/casplane_flyby.ogg'
+	///Purchase price for 1 use
+	var/purchase_cost = 0
+	///Fluff description
+	var/description = ""
 
 /datum/fire_support/New()
 	. = ..()
-	if(uses > 0)
+	if(!(fire_support_flags & FIRESUPPORT_ROUNDSTART))
 		disable()
 
 ///Enables the firesupport option
@@ -73,7 +77,7 @@
 	if(start_visual)
 		new start_visual(target_turf)
 	if(start_sound)
-		playsound(target_turf, start_sound, 100, VERY_LOUD_SOUND_RANGE)
+		playsound(target_turf, start_sound, 100, FALSE, VERY_LOUD_SOUND_RANGE)
 
 ///Selects the final target turf(s) and calls impact procs
 /datum/fire_support/proc/select_target(turf/target_turf)

@@ -299,41 +299,7 @@
 	apx += pixel_x //Update the absolute pixels with the offset.
 	apy += pixel_y
 
-	if(original_target_turf && original_target_turf.z != z)
-		/**
-		 * For gameplays sake we want some inconsistent behaviour here
-		 * Specifically, you have to on an edge or flying to shoot DOWN (so people can see you)
-		 * but, if you're below, you want to only be able to shoot up if people can see you
-		 * We also hand roll some zMove/zFall type code cus yknow, hot & snowflake
-		 */
-		if(original_target_turf.z > z) // means we are aiming up
-			var/turf/z_destination = can_z_move(UP, z_move_flags = ZMOVE_PROJECTILE_UP_CHECKS)
-			var/turf/targetted_z_destination = z_destination
-			// need to keep going higher
-			if(z_destination && (z_destination.z != original_target_turf.z))
-				while((targetted_z_destination.z != original_target_turf.z) && targetted_z_destination)
-					targetted_z_destination = can_z_move(UP, targetted_z_destination, z_move_flags = ZMOVE_PROJECTILE_UP_CHECKS)
-				if(targetted_z_destination)
-					z_destination = targetted_z_destination
-			if(z_destination)
-				forceMove(z_destination)
-		else
-			var/turf/z_destination = can_z_move(DOWN, z_move_flags = ZMOVE_PROJECTILE_DOWN_CHECKS)
-			if(!z_destination)
-				var/turf/same_z_checker = get_step(src, dir)
-				var/turf/below_z_checker = get_dir_multiz(same_z_checker, DOWN)
-				z_destination = can_z_move(DOWN, same_z_checker, below_z_checker, z_move_flags = ZMOVE_PROJECTILE_DOWN_CHECKS)
-
-			var/turf/targetted_z_destination = z_destination
-			// need to keep going lower
-			if(z_destination && (z_destination.z != original_target_turf.z))
-				while((targetted_z_destination.z != original_target_turf.z) && targetted_z_destination)
-					targetted_z_destination = can_z_move(DOWN, targetted_z_destination, z_move_flags = ZMOVE_PROJECTILE_UP_CHECKS)
-				if(targetted_z_destination)
-					z_destination = targetted_z_destination
-			if(z_destination)
-				forceMove(z_destination)
-
+	move_to_target_level()
 
 	if(firer && !recursivity)
 		record_projectile_fire(firer)
@@ -360,6 +326,13 @@
 		scan_a_turf(loc)
 		qdel(src)
 		return
+
+	//we manually add border objects to uncrossed for the origin turf, otherwise they'll never get checked
+	for(var/thing in loc)
+		var/atom/movable/AM = thing
+		if(!(AM.atom_flags & ON_BORDER))
+			continue
+		uncross_scheduled += AM
 
 	if(scan_loc && scan_a_turf(loc))
 		qdel(src)
@@ -401,6 +374,44 @@
 		alpha = 64
 
 	START_PROCESSING(SSprojectiles, src) //If no hits on the first moves, enter the processing queue for next.
+
+///Moves us to the level of what we were fired at if it is above or below us and there is a way through, has to be called after our dir is set
+/atom/movable/projectile/proc/move_to_target_level()
+	if(!original_target_turf || original_target_turf.z == z)
+		return
+	/**
+	 * For gameplays sake we want some inconsistent behaviour here
+	 * Specifically, you have to on an edge or flying to shoot DOWN (so people can see you)
+	 * but, if you're below, you want to only be able to shoot up if people can see you
+	 * We also hand roll some zMove/zFall type code cus yknow, hot & snowflake
+	 */
+	if(original_target_turf.z > z) // means we are aiming up
+		var/turf/z_destination = can_z_move(UP, z_move_flags = ZMOVE_PROJECTILE_UP_CHECKS)
+		var/turf/targetted_z_destination = z_destination
+		// need to keep going higher
+		if(z_destination && (z_destination.z != original_target_turf.z))
+			while((targetted_z_destination.z != original_target_turf.z) && targetted_z_destination)
+				targetted_z_destination = can_z_move(UP, targetted_z_destination, z_move_flags = ZMOVE_PROJECTILE_UP_CHECKS)
+			if(targetted_z_destination)
+				z_destination = targetted_z_destination
+		if(z_destination)
+			forceMove(z_destination)
+	else
+		var/turf/z_destination = can_z_move(DOWN, z_move_flags = ZMOVE_PROJECTILE_DOWN_CHECKS)
+		if(!z_destination)
+			var/turf/same_z_checker = get_step(src, dir)
+			var/turf/below_z_checker = get_dir_multiz(same_z_checker, DOWN)
+			z_destination = can_z_move(DOWN, same_z_checker, below_z_checker, z_move_flags = ZMOVE_PROJECTILE_DOWN_CHECKS)
+
+		var/turf/targetted_z_destination = z_destination
+		// need to keep going lower
+		if(z_destination && (z_destination.z != original_target_turf.z))
+			while((targetted_z_destination.z != original_target_turf.z) && targetted_z_destination)
+				targetted_z_destination = can_z_move(DOWN, targetted_z_destination, z_move_flags = ZMOVE_PROJECTILE_UP_CHECKS)
+			if(targetted_z_destination)
+				z_destination = targetted_z_destination
+		if(z_destination)
+			forceMove(z_destination)
 
 /atom/movable/projectile/update_overlays()
 	. = ..()
@@ -593,7 +604,7 @@ So if we are on the 32th absolute pixel coordinate we are on tile 1, but if we a
 			if(ammo.ammo_behavior_flags & AMMO_LEAVE_TURF)
 				ammo.on_leave_turf(turf_crossed_by, src)
 		if(length(uncross_scheduled)) //Time to exit the last turf entered, if the diagonal movement didn't handle it already.
-			for(var/j in uncross_scheduled)
+			for(var/j in uncross_scheduled) //ideally we should trigger the window hit here, but this never seems to be populated for non-diag shots
 				var/atom/movable/thing_to_uncross = j
 				if(QDELETED(thing_to_uncross))
 					continue
@@ -712,6 +723,17 @@ So if we are on the 32th absolute pixel coordinate we are on tile 1, but if we a
 		return TRUE
 	if((allow_pass_flags & PASS_GLASS) && (proj.ammo.ammo_behavior_flags & AMMO_ENERGY))
 		return FALSE
+
+	if(atom_flags & ON_BORDER)
+		if(uncrossing)
+			if((REVERSE_DIR(cardinal_move) & dir) && !(allow_pass_flags & PASS_PROJECTILE)) //todo: when uncrossing, cardinal move is reversed for whatever reason, see if this is actually needed
+				return TRUE
+			return FALSE //this is a somewhat snowflake interaction to prevent you from hitting cades from behind, regardless of distance
+		else
+			if(!(cardinal_move & REVERSE_DIR(dir)))
+				proj.uncross_scheduled += src //if it doesn't block entry, we check on exit
+				return FALSE
+
 	if(!(allow_pass_flags & PASS_PROJECTILE))
 		return TRUE
 	if((proj.ammo.ammo_behavior_flags & AMMO_PASS_THROUGH_MOVABLE) && !(allow_pass_flags & PASS_LOW_STRUCTURE)) //you're just shooting straight through stuff
@@ -719,13 +741,6 @@ So if we are on the 32th absolute pixel coordinate we are on tile 1, but if we a
 	if(proj.distance_travelled <= proj.ammo.barricade_clear_distance)
 		return FALSE
 	var/hit_chance = coverage //base chance for the projectile to hit the object instead of bypassing it
-	if(atom_flags & ON_BORDER)
-		if(!(cardinal_move & REVERSE_DIR(dir))) //The bullet will only hit if the barricade and its movement are facing opposite directions.
-			if(!uncrossing)
-				proj.uncross_scheduled += src
-			return FALSE //No effect now, but we save the reference to check on exiting the tile.
-		if (uncrossing)
-			return FALSE //you don't hit the cade from behind.
 	if(proj.ammo.ammo_behavior_flags & AMMO_BETTER_COVER_RNG || proj.iff_signal) //sniper and IFF rounds are better at getting past cover
 		hit_chance *= 0.8
 	///50% better protection when shooting from outside accurate range.
@@ -953,7 +968,7 @@ So if we are on the 32th absolute pixel coordinate we are on tile 1, but if we a
 
 	if(proj.projectile_behavior_flags & PROJECTILE_PRECISE_TARGET)
 		damage *= SNIPER_LASER_DAMAGE_MULTIPLIER
-		add_slowdown(SNIPER_LASER_SLOWDOWN_STACKS)
+		slowdown(SNIPER_LASER_SLOWDOWN_STACKS)
 
 	//friendly fire reduces the damage of the projectile, so only applies the multiplier if a hit is confirmed
 	if(proj.firer && proj.firer.faction == faction)
@@ -1042,6 +1057,7 @@ So if we are on the 32th absolute pixel coordinate we are on tile 1, but if we a
 	else
 		dir_angle = angle
 	setDir(angle2dir(dir_angle))
+	move_to_target_level()
 
 	if(!recursivity)	//Recursivity check in case the bonus projectiles have bonus projectiles of their own. Let's not loop infinitely.
 		record_projectile_fire(shooter)

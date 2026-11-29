@@ -49,7 +49,7 @@
 				return
 		else
 			return
-	else if(ishuman(user) && user.hallucination > 50 && prob(10) && !operating)
+	else if(ishuman(user) && user.amount_hallucinating() > 50 && prob(10) && !operating)
 		var/mob/living/carbon/human/H = user
 		if(!H.gloves || H.gloves.siemens_coefficient)
 			to_chat(H, span_danger("You feel a powerful shock course through your body!"))
@@ -124,7 +124,7 @@
 /obj/machinery/door/airlock/proc/canAIControl(mob/user)
 	if(hackProof)
 		return
-	if(z != user.z)
+	if(!(z in SSmapping.get_connected_levels(user.z)))
 		return
 	return ((aiControlDisabled != 1) && !isAllPowerCut())
 
@@ -442,10 +442,9 @@
 			to_chat(user, span_warning("Large doors seem impossible to disassemble."))
 			return
 
-		playsound(loc, 'sound/items/crowbar.ogg', 25, 1, MEDIUM_SOUND_RANGE)
 		user.visible_message("[user] starts removing the electronics from the airlock assembly.", "You start removing electronics from the airlock assembly.")
 
-		if(!do_after(user, 40, NONE, src, BUSY_ICON_BUILD))
+		if(!I.use_tool(src, user, 4 SECONDS, user_display = BUSY_ICON_BUILD))
 			return
 
 		to_chat(user, span_notice("You removed the airlock electronics!"))
@@ -501,19 +500,18 @@
 
 	return TRUE
 
-/obj/machinery/door/airlock/screwdriver_act(mob/user, obj/item/I)
+/obj/machinery/door/airlock/screwdriver_act(mob/user, obj/item/tool)
 	. = ..()
 	if(no_panel)
 		to_chat(user, span_warning("\The [src] has no panel to open!"))
 		return
 
 	machine_stat ^= PANEL_OPEN
+	tool.play_tool_sound(src)
 	if(machine_stat & PANEL_OPEN)
 		to_chat(user, span_notice("You open [src]'s panel."))
-		playsound(loc, 'sound/items/screwdriver2.ogg', 25, 1, MEDIUM_SOUND_RANGE)
 	else
 		to_chat(user, span_notice("You close [src]'s panel."))
-		playsound(loc, 'sound/items/screwdriver.ogg', 25, 1, MEDIUM_SOUND_RANGE)
 	update_icon()
 
 /obj/machinery/door/airlock/open(forced = FALSE)

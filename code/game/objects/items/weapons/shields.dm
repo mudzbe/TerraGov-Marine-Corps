@@ -105,8 +105,8 @@
 		cooldown = world.time + 2.5 SECONDS
 
 
-/obj/item/weapon/shield/riot/welder_act(mob/living/user, obj/item/I)
-	. = welder_repair_act(user, I, max_integrity * 0.15, 4 SECONDS, integrity_failure / max_integrity, SKILL_ENGINEER_METAL)
+/obj/item/weapon/shield/riot/welder_act(mob/user, obj/item/tool)
+	. = welder_repair_act(user, tool, max_integrity * 0.15, 4 SECONDS, integrity_failure / max_integrity, SKILL_ENGINEER_METAL)
 	if(. == BELOW_INTEGRITY_THRESHOLD)
 		balloon_alert(user, "too damaged—metal sheets needed!")
 
@@ -230,6 +230,7 @@
 	use_state_flags = ABILITY_USE_STAGGERED
 	keybinding_signals = list(
 		KEYBINDING_NORMAL = COMSIG_WEAPONABILITY_SHIELDBASH,
+		KEYBINDING_ALTERNATE = COMSIG_WEAPONABILITY_SHIELDBASH_SELECT,
 	)
 
 /datum/action/ability/activable/weapon_skill/shield_bash/give_action(mob/living/L)
@@ -265,7 +266,7 @@
 		carbon_owner.do_attack_animation(victim, ATTACK_EFFECT_WEAK_PUNCH)
 		victim.knockback(owner, 1, 2, knockback_force = MOVE_FORCE_VERY_STRONG)
 		victim.adjust_stagger(0.7 SECONDS)
-		victim.add_slowdown(2)
+		victim.adjust_slowdown(2)
 		shake_camera(victim, 2, 1)
 		break
 	if(!hit_something)
@@ -282,6 +283,6 @@
 	modifiers -= "right"
 	params = list2params(modifiers)
 	var/target_atom = get_turf_on_clickcatcher(object, mob_source, params)
-	if(!can_use_ability(target_atom, override_flags = ABILITY_IGNORE_SELECTED_ABILITY))
+	if(!can_use_ability(target_atom))
 		return
 	use_ability(target_atom)

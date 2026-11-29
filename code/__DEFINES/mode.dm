@@ -167,10 +167,10 @@
 #define PSY_DRAIN_REWARD_MAX 90
 //How many psy points are gave for each marine psy drained at high pop
 #define PSY_DRAIN_REWARD_MIN 30
-//How many psy points are gave every 5 second by a cocoon at low pop
-#define COCOON_PSY_POINTS_REWARD_MAX 3
-//How many psy points are gave every 5 second by a cocoon at high pop
-#define COCOON_PSY_POINTS_REWARD_MIN 1
+/// How many psy points are given every second by a cocoon at low pop?
+#define COCOON_PSY_POINTS_REWARD_MAX 0.6
+/// How many psy points are given every second by a cocoon at high pop?
+#define COCOON_PSY_POINTS_REWARD_MIN 0.2
 
 //The player pop consider to be very high pop
 #define HIGH_PLAYER_POP 80
@@ -206,8 +206,10 @@
 #define ZOMBIE_CRASH_POINTS_MAXIMUM 60
 /// The marine pop considered to be high pop, only for Zombie Crash.
 #define HIGH_MARINE_POP_ZOMBIE_CRASH 20
+/// The amount of alive non ssd marines in order for observers to take over sentient zombies.
+#define ZOMBIE_CRASH_MINIMUM_MARINES_FOR_SENTIENT_ZOMBIE 4
 /// The xeno stat multiplier usually set by autobalance, modifies GLOB.xeno_stat_multiplicator_buff
-#define ZOMBIE_CRASH_XENO_STAT_MULTIPLIER 2.5
+#define ZOMBIE_CRASH_XENO_STAT_MULTIPLIER 4
 
 #define NUCLEAR_WAR_MECH_MINIMUM_POP_REQUIRED 40 // This amount of clients must be connected at gamemode setup to get the first mech pilot slot.
 #define NUCLEAR_WAR_MECH_INTERVAL_PER_SLOT 20 // After meeting NUCLEAR_WAR_MECH_MINIMUM_POP_REQUIRED, a mech pilot slot is open for each set of X clients.

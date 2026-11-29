@@ -324,6 +324,13 @@ GLOBAL_LIST_EMPTY(alive_hugger_list)
 		kill_hugger()
 		return FALSE
 
+	if(isxeno(loc))
+		return TRUE
+	if(ishuman(loc))
+		var/mob/living/carbon/human/human_carrier = loc
+		if(human_carrier.wear_mask == src)
+			return TRUE
+
 	if(isturf(loc))
 		var/obj/alien/egg/hugger/E = locate() in loc
 		if(E?.insert_new_hugger(src))
@@ -336,10 +343,9 @@ GLOBAL_LIST_EMPTY(alive_hugger_list)
 			T.set_trap_type(TRAP_HUGGER)
 			go_idle(TRUE)
 			return FALSE
-		kill_hugger()
-		return FALSE
 
-	return TRUE
+	kill_hugger()
+	return FALSE
 
 /obj/item/clothing/mask/facehugger/HasProximity(atom/movable/AM)
 	if(iscarbon(AM))
@@ -406,7 +412,7 @@ GLOBAL_LIST_EMPTY(alive_hugger_list)
 	else
 		if(!issamexenohive(carbon_victim))
 			carbon_victim.adjust_stagger(3 SECONDS)
-			carbon_victim.add_slowdown(3)
+			carbon_victim.adjust_slowdown(3)
 		pre_leap(activate_time)
 
 	leaping = FALSE
@@ -465,7 +471,7 @@ GLOBAL_LIST_EMPTY(alive_hugger_list)
 	if(species?.species_flags & SPECIES_NO_HUG)
 		return FALSE
 
-	if(on_fire)
+	if(is_on_fire())
 		return FALSE
 
 	if(check_mask)
@@ -808,9 +814,9 @@ GLOBAL_LIST_EMPTY(alive_hugger_list)
 			continue
 
 		target.adjust_stagger(3 SECONDS)
-		target.add_slowdown(15)
+		target.slowdown(15)
 		target.apply_damage(100, STAMINA, BODY_ZONE_HEAD, BIO, updating_health = TRUE) //This should prevent sprinting
-		target.ExtinguishMob()
+		target.extinguish_mob()
 
 	kill_hugger(0.5 SECONDS)
 

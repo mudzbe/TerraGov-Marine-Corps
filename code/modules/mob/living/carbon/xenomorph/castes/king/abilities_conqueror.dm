@@ -8,7 +8,7 @@
 // ***************************************
 #define CONQUEROR_DASH_RANGE 2 // How far we can go with this ability.
 
-/datum/action/ability/xeno_action/conqueror_dash
+/datum/action/ability/xeno_action/conqueror_dash //todo: this should just be quick castable instead of relying on double tapping which has limitations
 	name = "Dash"
 	desc = "Move in a burst of speed. Double tap any movement direction to dash towards it."
 	action_type = ACTION_TOGGLE
@@ -690,7 +690,7 @@
 		return FALSE
 	return TRUE
 
-/datum/action/ability/xeno_action/conqueror_endurance/keybind_activation()
+/datum/action/ability/xeno_action/conqueror_endurance/keybind_activation(turf/target)
 	if(can_use_action())
 		INVOKE_ASYNC(src, PROC_REF(toggle_ability), TRUE)
 	return COMSIG_KB_ACTIVATED
@@ -819,8 +819,10 @@
 	cooldown_duration = 20 SECONDS
 	use_state_flags = ABILITY_USE_BUCKLED
 	target_flags = ABILITY_TURF_TARGET
+	keybind_flags = ABILITY_KEYBIND_USE_ABILITY
 	keybinding_signals = list(
 		KEYBINDING_NORMAL = COMSIG_XENOABILITY_CONQUEROR_DOMINATION,
+		KEYBINDING_ALTERNATE = COMSIG_XENOABILITY_CONQUEROR_DOMINATION_SELECT,
 	)
 	/// The radius of the area of effect.
 	var/radius = CONQUEROR_DOMINATION_EFFECT_RADIUS
@@ -862,7 +864,7 @@
 		if(isclosedturf(turf_to_affect) || isspaceturf(turf_to_affect) || isspacearea(get_area(turf_to_affect)) || !line_of_sight(turf_target, turf_to_affect, radius, TRUE))
 			reappearance_turfs -= turf_to_affect
 			continue
-		new /obj/effect/temp_visual/behemoth/warning/conqueror(turf_to_affect, CONQUEROR_DOMINATION_CASTING_DELAY)
+		new /obj/effect/temp_visual/xeno_warning(turf_to_affect, CONQUEROR_DOMINATION_CASTING_DELAY, COLOR_VIOLET)
 	if(!check_distance || !length(reappearance_turfs))
 		xeno_owner.balloon_alert(xeno_owner, "Cannot go there")
 		return
@@ -916,9 +918,6 @@
 	pixel_x = -70
 	pixel_y = -28
 
-/obj/effect/temp_visual/behemoth/warning/conqueror
-	color = COLOR_VIOLET
-
 
 // ***************************************
 // *********** Conqueror's Obliteration
@@ -971,7 +970,7 @@
 		return FALSE
 	return TRUE
 
-/datum/action/ability/xeno_action/conqueror_obliteration/keybind_activation()
+/datum/action/ability/xeno_action/conqueror_obliteration/keybind_activation(turf/target)
 	if(can_use_action())
 		if(toggled)
 			INVOKE_ASYNC(src, PROC_REF(try_start_attack), TRUE)
@@ -1086,7 +1085,7 @@
 		var/mob/living/living_target = target
 		living_target.Immobilize(CONQUEROR_OBLITERATION_DEBUFF SECONDS)
 		living_target.adjust_stagger(CONQUEROR_OBLITERATION_DEBUFF)
-		living_target.adjust_slowdown(CONQUEROR_OBLITERATION_DEBUFF)
+		living_target.slowdown(CONQUEROR_OBLITERATION_DEBUFF)
 		living_target.apply_damage((xeno_owner.xeno_caste.melee_damage * xeno_owner.xeno_melee_damage_modifier) * CONQUEROR_OBLITERATION_DAMAGE_MULTIPLIER, BRUTE, 0, MELEE, TRUE, TRUE, TRUE, xeno_owner.xeno_caste.melee_ap, owner)
 		INVOKE_ASYNC(living_target, TYPE_PROC_REF(/mob, emote), "gored")
 	else

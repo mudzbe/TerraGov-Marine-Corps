@@ -413,7 +413,6 @@
 /obj/item/proc/pickup(mob/user)
 	SEND_SIGNAL(src, COMSIG_ITEM_ATTEMPT_PICK_UP, user)
 	SEND_SIGNAL(user, COMSIG_LIVING_PICKED_UP_ITEM, src)
-	item_flags |= IN_INVENTORY
 
 ///Called to return an item to equip using the quick equip hotkey. Base proc returns the item itself, overridden for storage behavior.
 /obj/item/proc/do_quick_equip(mob/user)
@@ -511,15 +510,6 @@
 //sometimes we only want to grant the item's action if it's equipped in a specific slot.
 /obj/item/proc/item_action_slot_check(mob/user, slot)
 	return TRUE
-
-///Signal sender for unique_action
-/obj/item/proc/do_unique_action(mob/user, special_treatment = FALSE)
-	SEND_SIGNAL(src, COMSIG_ITEM_UNIQUE_ACTION, user)
-	return unique_action(user, special_treatment)
-
-///Anything unique the item can do, like pumping a shotgun, spin or whatever.
-/obj/item/proc/unique_action(mob/user, special_treatment = FALSE)
-	return
 
 ///Used to enable/disable an item's bump attack. Grouped in a proc to make sure the signal or flags aren't missed
 /obj/item/proc/toggle_item_bump_attack(mob/user, enable_bump_attack)
@@ -925,6 +915,7 @@ modules/mob/living/carbon/human/life.dm if you die, you will be zoomed out.
 		onunzoom(user)
 		TIMER_COOLDOWN_START(user, COOLDOWN_ZOOM, 2 SECONDS)
 		SEND_SIGNAL(user, COMSIG_ITEM_UNZOOM)
+		SEND_SIGNAL(src, COMSIG_ITEM_UNZOOMED, user)
 
 		if(user.interactee == src)
 			user.unset_interaction()
@@ -961,6 +952,7 @@ modules/mob/living/carbon/human/life.dm if you die, you will be zoomed out.
 		span_notice("You peer through \the [zoom_device]."))
 	zoom = TRUE
 	RegisterSignal(user, COMSIG_ITEM_ZOOM, PROC_REF(zoom_check_return))
+	SEND_SIGNAL(src, COMSIG_ITEM_ZOOMED, user)
 	onzoom(user)
 
 ///applies the offset of the zooming, using animate for smoothing.
@@ -1141,7 +1133,7 @@ modules/mob/living/carbon/human/life.dm if you die, you will be zoomed out.
 						continue
 					if(isliving(atm)) //For extinguishing mobs on fire
 						var/mob/living/M = atm
-						M.ExtinguishMob()
+						M.extinguish_mob()
 						for(var/obj/item/clothing/mask/cigarette/C in M.contents)
 							if(C.worn_icon_state == C.icon_on)
 								C.die()
@@ -1157,7 +1149,7 @@ modules/mob/living/carbon/human/life.dm if you die, you will be zoomed out.
 
 // Called when a mob tries to use the item as a tool.
 // Handles most checks.
-/obj/item/proc/use_tool(atom/target, mob/living/user, delay, amount = 0, volume = 0, datum/callback/extra_checks, user_display = BUSY_ICON_GENERIC)
+/obj/item/proc/use_tool(atom/target, mob/living/user, delay, amount = 0, volume = 25, datum/callback/extra_checks, user_display = BUSY_ICON_GENERIC)
 	// No delay means there is no start message, and no reason to call tool_start_check before use_tool.
 	// Run the start check here so we wouldn't have to call it manually.
 	if(!delay && !tool_start_check(user, amount))
@@ -1208,13 +1200,13 @@ modules/mob/living/carbon/human/life.dm if you die, you will be zoomed out.
 	return !used
 
 // Plays item's usesound, if any.
-/obj/item/proc/play_tool_sound(atom/target, volume)
+/obj/item/proc/play_tool_sound(atom/target, volume = 25)
 	if(!target || !usesound || !volume)
 		return
 	var/played_sound = usesound
 	if(islist(usesound))
 		played_sound = pick(usesound)
-	playsound(target, played_sound, volume, 1)
+	playsound(target, played_sound, volume, TRUE, MEDIUM_SOUND_RANGE)
 
 
 // Used in a callback that is passed by use_tool into do_after call. Do not override, do not call manually.

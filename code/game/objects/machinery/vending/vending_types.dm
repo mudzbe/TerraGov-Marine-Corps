@@ -131,7 +131,7 @@
 	name = "\improper Hot Foods machine"
 	desc = "A vending machine full of ready to cook meals, mhmmmm taste the nutritional goodness!"
 	product_slogans = "Kepler Crisps! Try a snack that's out of this world!;\
-	at an EAT!;\
+	Eat an EAT!;\
 	Eat a Nanotrasen brand packaged hamburger.;\
 	Eat a Nanotrasen brand packaged hot dog.;\
 	Eat a Nanotrasen brand packaged burrito.;\
@@ -196,7 +196,7 @@
 	icon_vend = "med-vend"
 	slogan_delay = 10 MINUTES
 	product_slogans = "Go save some lives!;\
-	he best stuff for your medbay.;\
+	The best stuff for your medbay.;\
 	Only the finest tools.;\
 	Natural chemicals!;\
 	This stuff saves lives.;\
@@ -293,6 +293,7 @@
 	use_power = NO_POWER_USE
 	req_access = list()
 	resistance_flags = INDESTRUCTIBLE
+	product_slogans = ""
 	products = list(
 		"Hypospray" = list (
 			/obj/item/reagent_containers/hypospray/autoinjector/dexalinplus = -1,
@@ -556,6 +557,7 @@
 			/obj/item/ammo_magazine/flamer_tank/water = 10,
 			/obj/item/ammo_magazine/flamer_tank/mini = 16,
 			/obj/item/ammo_magazine/rifle/pepperball/pepperball_mini = 16,
+			/obj/item/cell/lasgun/lasrifle = 40,
 		),
 		"Seasonal" = list(
 			/obj/item/ammo_magazine/revolver/small = 0,
@@ -928,6 +930,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/vending/nanoammo, (-26))
 
 /obj/machinery/vending/engivend/nopower/valhalla
 	resistance_flags = INDESTRUCTIBLE
+	product_slogans = ""
 
 //This one's from bay12
 /obj/machinery/vending/robotics

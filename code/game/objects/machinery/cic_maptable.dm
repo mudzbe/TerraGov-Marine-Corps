@@ -1,5 +1,6 @@
 
 /atom/movable/screen/maptable_extras
+	plane = ABOVE_HUD_PLANE
 	/// minimap action this extra button is owned by
 	var/obj/machinery/cic_maptable/maptable
 
@@ -62,7 +63,6 @@
 	if(relativez == 1)
 		return //bottommost z with nothing below. we still play effects just dont do anything
 	maptable.change_targeted_z(null, --currentz)
-
 
 /obj/machinery/cic_maptable
 	name = "map table"
@@ -177,7 +177,7 @@
 	targetted_zlevel = new_z
 	z_indicator.set_indicated_z(targetted_zlevel)
 	for(var/mob/user AS in old_interactors)
-		interact(user)
+		INVOKE_ASYNC(src, TYPE_PROC_REF(/datum, interact), user)
 
 /obj/machinery/cic_maptable/on_unset_interaction(mob/user)
 	. = ..()
@@ -272,6 +272,10 @@
 	for(var/atom/movable/screen/minimap_tool/tool AS in drawing_tools)
 		tool.zlevel = new_z
 		tool.set_zlevel(new_z, tool.minimap_flag)
+
+/obj/machinery/cic_maptable/mrap
+	icon = 'icons/obj/structures/prop/mainship_64.dmi'
+	pixel_z = -10
 
 /obj/machinery/cic_maptable/drawable/big
 	icon = 'icons/obj/structures/prop/mainship_96.dmi'

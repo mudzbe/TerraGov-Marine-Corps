@@ -23,7 +23,7 @@
 	hit_sound = SFX_BEHEMOTH_EARTH_PILLAR_HIT
 	destroy_sound = 'sound/effects/alien/behemoth/earth_pillar_destroyed.ogg'
 	obj_flags = CAN_BE_HIT|BLOCKS_CONSTRUCTION
-	xeno_structure_flags = IGNORE_WEED_REMOVAL
+	xeno_structure_flags = IGNORE_WEED_REMOVAL|DEPART_DESTRUCTION_IMMUNE
 	allow_pass_flags = PASS_LOW_STRUCTURE|PASS_THROW|PASS_AIR|PASS_WALKOVER
 	hud_possible = list(HEALTH_HUD_XENO)
 	/// The xeno owner that created this object. NOT the holder.
@@ -37,7 +37,7 @@
 	/// Cooldown for exploding so that we don't get infinite loops.
 	COOLDOWN_DECLARE(explosion_cooldown)
 
-/obj/structure/xeno/earth_pillar/Initialize(mapload, mob/living/carbon/xenomorph/new_owner, health_reduction)
+/obj/structure/xeno/earth_pillar/Initialize(mapload, _hivenumber, mob/living/carbon/xenomorph/new_owner, health_reduction)
 	. = ..()
 	if(health_reduction)
 		max_integrity -= floor(max_integrity * health_reduction)
@@ -462,7 +462,7 @@
 		if(!isliving(atom_checked))
 			continue
 		step_away(atom_checked, target, 1, 1) // Displaced by a pillar spawning underneath.
-	var/obj/structure/xeno/earth_pillar/new_pillar = new(target, xeno_owner, creation_limit > initial(creation_limit) ? FOUNDATIONS_HEALTH_REDUCTION : FALSE)
+	var/obj/structure/xeno/earth_pillar/new_pillar = new(target, xeno_owner.hivenumber, xeno_owner, creation_limit > initial(creation_limit) ? FOUNDATIONS_HEALTH_REDUCTION : FALSE)
 	active_pillars += new_pillar
 	RegisterSignal(new_pillar, COMSIG_QDELETING, PROC_REF(pillar_deleted))
 	var/datum/personal_statistics/xeno_stats = GLOB.personal_statistics_list[xeno_owner.ckey]
@@ -523,11 +523,13 @@
 			if(!isliving(movable_checked) || xeno_owner.issamexenohive(movable_checked))
 				continue
 			var/mob/living/hit_living = movable_checked
+			if(hit_living.stat == DEAD)
+				continue
 			if(hit_living.loc == get_turf(target)) // Additional effects if a pillar lands on top of someone.
 				hit_living.AdjustKnockdown(EARTH_RISER_THROW_KNOCKDOWN)
 				hit_living.apply_damage(xeno_owner.xeno_caste.melee_damage * xeno_owner.xeno_melee_damage_modifier, BRUTE, xeno_owner.zone_selected, NONE, FALSE, FALSE, TRUE, xeno_owner.xeno_caste.melee_ap, xeno_owner)
 			hit_living.adjust_stagger(EARTH_RISER_THROW_STAGGER)
-			hit_living.add_slowdown(EARTH_RISER_THROW_SLOWDOWN)
+			hit_living.slowdown(EARTH_RISER_THROW_SLOWDOWN)
 			hit_living.apply_damage(xeno_owner.xeno_caste.melee_damage * xeno_owner.xeno_melee_damage_modifier, STAMINA, xeno_owner.zone_selected, NONE, FALSE, FALSE, TRUE, xeno_owner.xeno_caste.melee_ap, xeno_owner)
 			step_towards(hit_living, target, get_dist(hit_living, target) - 1) // Drags you in.
 
@@ -604,9 +606,11 @@
 	action_icon_state = "landslide"
 	ability_cost = 40
 	cooldown_duration = 20 SECONDS
+	keybind_flags = ABILITY_KEYBIND_USE_ABILITY
 	target_flags = ABILITY_TURF_TARGET
 	keybinding_signals = list(
 		KEYBINDING_NORMAL = COMSIG_XENOABILITY_LANDSLIDE,
+		KEYBINDING_ALTERNATE = COMSIG_XENOABILITY_LANDSLIDE_SELECT,
 	)
 	/// List of atoms we've hit with Landslide, so that we don't affect them multiple times.
 	var/list/atoms_hit
@@ -670,11 +674,11 @@
 	animate(xeno_owner, animation_time / 2, easing = CIRCULAR_EASING|EASE_OUT, flags = ANIMATION_END_NOW, pixel_z = xeno_owner.pixel_y + LANDSLIDE_RANGE)
 	animate(animation_time / 2, easing = CIRCULAR_EASING|EASE_IN, pixel_z = initial(xeno_owner.pixel_y))
 	RegisterSignal(xeno_owner, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(owner_pre_move))
-	RegisterSignal(xeno_owner, COMSIG_MOVABLE_MOVED, PROC_REF(owner_moved))
+	RegisterSignal(xeno_owner, COMSIG_MOVABLE_MOVED, PROC_REF(on_move))
 	RegisterSignal(xeno_owner, COMSIG_MOVABLE_IMPACT, PROC_REF(owner_impact))
 	RegisterSignal(xeno_owner, COMSIG_MOVABLE_POST_THROW, PROC_REF(end_charge))
 	LAZYINITLIST(atoms_hit)
-	owner_moved(xeno_owner, xeno_owner.loc, direction) // Needed to catch things right next to us when we start our charge.
+	on_move(xeno_owner, xeno_owner.loc, direction) // Needed to catch things right next to us when we start our charge.
 	playsound(xeno_owner.loc, 'sound/effects/alien/behemoth/landslide_charge.ogg', 30, TRUE)
 	xeno_owner.throw_at(target, LANDSLIDE_RANGE, LANDSLIDE_SPEED, xeno_owner)
 	charge_visual = new(null, direction)
@@ -706,14 +710,12 @@
 			playsound(hit_vending.loc, 'sound/effects/meteorimpact.ogg', 30, TRUE)
 			hit_vending.tip_over()
 
-/// Applies various effects to a selection of tiles in front of the user.
-/datum/action/ability/activable/xeno/landslide/proc/owner_moved(datum/source, atom/old_loc, movement_dir, forced, list/old_locs)
-	SIGNAL_HANDLER
+/datum/action/ability/activable/xeno/landslide/on_move(atom/source, atom/old_loc, move_dir, forced)
 	new /obj/effect/temp_visual/after_image(get_turf(old_loc), xeno_owner)
 	var/list/turf/target_turfs = list()
 	// Get the turfs we're affecting with our charge.
 	for(var/angle in list(-90, 45, 0, 45, 90))
-		target_turfs += get_step(xeno_owner, angle ? turn(movement_dir, angle) : movement_dir)
+		target_turfs += get_step(xeno_owner, angle ? turn(move_dir, angle) : move_dir)
 	// Then we start checking those turfs and applying effects.
 	for(var/turf/target_turf AS in target_turfs)
 		for(var/atom/movable/target_movable AS in target_turf)
@@ -734,7 +736,7 @@
 				if(isearthpillar(target_object)) // Pillars get thrown in the direction we're charging.
 					var/obj/structure/xeno/earth_pillar/target_pillar = target_object
 					RegisterSignal(target_pillar, COMSIG_MOVABLE_IMPACT, PROC_REF(pillar_hit))
-					target_pillar.throw_at(get_ranged_target_turf(target_pillar, movement_dir, LANDSLIDE_RANGE), LANDSLIDE_RANGE, 1, xeno_owner)
+					target_pillar.throw_at(get_ranged_target_turf(target_pillar, move_dir, LANDSLIDE_RANGE), LANDSLIDE_RANGE, 1, xeno_owner)
 					atoms_hit += target_pillar
 					var/datum/personal_statistics/xeno_stats = GLOB.personal_statistics_list[xeno_owner.ckey]
 					xeno_stats.earth_pillars_thrown++
@@ -895,8 +897,11 @@
 	ability_cost = 40
 	cooldown_duration = 12 SECONDS
 	use_state_flags = ABILITY_USE_BUCKLED
+	keybind_flags = ABILITY_KEYBIND_USE_ABILITY
+	target_flags = ABILITY_HUMAN_TARGET
 	keybinding_signals = list(
 		KEYBINDING_NORMAL = COMSIG_XENOABILITY_GEOCRUSH,
+		KEYBINDING_ALTERNATE = COMSIG_XENOABILITY_LANDSLIDE_SELECT,
 	)
 	/// Whether the Spur mutation is currently enabled.
 	var/spur_mutation = FALSE
@@ -935,7 +940,7 @@
 			target = new_target
 		// If we don't have directional attacks enabled, then we just stop.
 		else
-			xeno_owner.balloon_alert("Not in range")
+			xeno_owner.balloon_alert(xeno_owner, "Not in range")
 			return
 
 ///////////////////// TARGET CHECKS /////////////////////
@@ -995,7 +1000,7 @@
 	xeno_stats.melee_damage += damage
 	xeno_stats.geocrush_damage += damage
 	Knockdown(GEOCRUSH_KNOCKDOWN)
-	add_slowdown(GEOCRUSH_SLOWDOWN)
+	slowdown(GEOCRUSH_SLOWDOWN)
 	adjust_stagger(GEOCRUSH_STAGGER)
 	knockback(xeno_owner, GEOCRUSH_KNOCKBACK, 1)
 	return TRUE

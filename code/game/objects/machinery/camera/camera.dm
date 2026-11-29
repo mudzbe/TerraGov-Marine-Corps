@@ -24,6 +24,10 @@
 	var/short_range = 2
 	///Camera behavior flags
 	var/camera_flags = CAMERA_OPERATING|CAMERA_AI_LIGHT|CAMERA_TURNED_ON
+	///Chunks a moving camera was last added to, for cleanup purposes
+	var/list/datum/camerachunk/portable_chunks
+	///Turf a moving camera last updated its chunks from, for skipping updates if it's not moving
+	var/turf/last_portable_turf
 
 /obj/machinery/camera/Initialize(mapload, newDir)
 	. = ..()
@@ -69,11 +73,22 @@
 
 /obj/machinery/camera/Destroy()
 	if(can_use())
-		toggle_cam() //kick anyone viewing out and remove from the camera chunks
+		deactivate() //kick anyone viewing out and remove from the camera chunks
 
 	parent_cameranet.cameras -= src
 	if(isarea(myarea))
 		LAZYREMOVE(myarea.cameras, src)
+	myarea = null
+	for(var/chunk_key in parent_cameranet.chunks)
+		var/datum/camerachunk/chunk = parent_cameranet.chunks[chunk_key]
+		for(var/z_key in chunk.cameras)
+			chunk.cameras[z_key] -= src
+		chunk.camera_visible_turfs -= src
+		chunk.moved_cameras -= src
+	for(var/datum/camerachunk/chunk as anything in portable_chunks)
+		chunk.queue_update(update_delay_buffer = parent_cameranet.chunk_move_update_delay)
+	portable_chunks = null
+	last_portable_turf = null
 
 	return ..()
 
@@ -146,16 +161,16 @@
 				to_chat(O, "[U] holds \a [itemname] up to one of the cameras ...")
 				O << browse(HTML_SKELETON_TITLE(itemname, info), "window=[itemname]")
 
-/obj/machinery/camera/screwdriver_act(mob/living/user, obj/item/I)
+/obj/machinery/camera/screwdriver_act(mob/user, obj/item/tool)
 	. = ..()
 	if(.)
 		return TRUE
 	TOGGLE_BITFIELD(machine_stat, PANEL_OPEN)
 	to_chat(user, span_notice("You screw the camera's panel [CHECK_BITFIELD(machine_stat, PANEL_OPEN) ? "open" : "closed"]."))
-	I.play_tool_sound(src, 25)
+	tool.play_tool_sound(src)
 	return TRUE
 
-/obj/machinery/camera/wirecutter_act(mob/living/user, obj/item/I)
+/obj/machinery/camera/wirecutter_act(mob/user, obj/item/tool)
 	if(!CHECK_BITFIELD(machine_stat, PANEL_OPEN))
 		return FALSE
 	TOGGLE_BITFIELD(camera_flags, CAMERA_SNIPPED)
@@ -163,12 +178,12 @@
 		deactivate()
 	else
 		reactivate()
-	I.play_tool_sound(src, 25)
+	tool.play_tool_sound(src)
 	if(user)
 		visible_message(span_danger("[user] [(camera_flags & CAMERA_SNIPPED) ? "deactivates" : "reactivates"] [src]!"))
 	return TRUE
 
-/obj/machinery/camera/multitool_act(mob/living/user, obj/item/I)
+/obj/machinery/camera/multitool_act(mob/user, obj/item/tool)
 	if(!CHECK_BITFIELD(machine_stat, PANEL_OPEN))
 		return FALSE
 
@@ -176,16 +191,16 @@
 	to_chat(user, span_notice("You [(view_range == initial(view_range)) ? "restore" : "mess up"] the camera's focus."))
 	return TRUE
 
-/obj/machinery/camera/welder_act(mob/living/user, obj/item/I)
+/obj/machinery/camera/welder_act(mob/user, obj/item/tool)
 	if(!CHECK_BITFIELD(machine_stat, PANEL_OPEN))
 		return FALSE
 
-	if(!I.tool_start_check(user, amount = 0))
+	if(!tool.tool_start_check(user, amount = 0))
 		return TRUE
 
 	to_chat(user, span_notice("You start to weld [src]..."))
 
-	if(I.use_tool(src, user, 100, volume = 50))
+	if(tool.use_tool(src, user, 100, volume = 50))
 		user.visible_message(span_warning("[user] unwelds [src], leaving it as just a frame bolted to the wall."),
 			span_warning("You unweld [src], leaving it as just a frame bolted to the wall"))
 		deconstruct(TRUE)
@@ -249,6 +264,9 @@
 /obj/machinery/camera/proc/activate()
 	camera_flags |= CAMERA_OPERATING
 	parent_cameranet.addCamera(src)
+	if(!isturf(loc))
+		last_portable_turf = null
+		parent_cameranet.updatePortableCamera(src)
 	update_appearance(UPDATE_ICON)
 	myarea = get_area(src)
 	if(!myarea)
@@ -265,10 +283,15 @@
 	DISABLE_BITFIELD(camera_flags, CAMERA_OPERATING)
 	set_light(0)
 	parent_cameranet.removeCamera(src)
+	for(var/datum/camerachunk/chunk as anything in portable_chunks)
+		chunk.remove_camera(src)
+	portable_chunks = null
+	last_portable_turf = null
 	if(isarea(myarea))
 		LAZYREMOVE(myarea.cameras, src)
 	var/turf/camnet_turf = get_turf(src)
-	parent_cameranet.updateChunk(camnet_turf.x, camnet_turf.y, camnet_turf.z)
+	if(camnet_turf)
+		parent_cameranet.updateChunk(camnet_turf.x, camnet_turf.y, camnet_turf.z)
 	update_appearance(UPDATE_ICON)
 
 	for(var/i in GLOB.player_list)

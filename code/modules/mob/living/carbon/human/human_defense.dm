@@ -262,6 +262,7 @@ Contains most of the procs that are called when a mob is attacked by something
 
 		if(!zone)
 			visible_message(span_notice("\The [thrown_item] misses [src] narrowly!"), null, null, 5)
+			animatation_displace_reset(src)
 			if(living_thrower)
 				log_combat(living_thrower, src, "thrown at", thrown_item, "(FAILED: missed)")
 			return FALSE
@@ -278,7 +279,10 @@ Contains most of the procs that are called when a mob is attacked by something
 		var/datum/limb/affecting = get_limb(zone)
 
 		if(affecting.limb_status & LIMB_DESTROYED)
-			log_combat(living_thrower, src, "thrown at", thrown_item, "(FAILED: target limb missing)")
+			visible_message(span_notice("\The [thrown_item] flies through where [src]'s [affecting.display_name] was!"), null, null, 5)
+			animatation_displace_reset(src)
+			if(living_thrower)
+				log_combat(living_thrower, src, "thrown at", thrown_item, "(FAILED: target limb missing)")
 			return FALSE
 
 		thrown_item.set_throwing(FALSE) // Hit the limb.
@@ -317,10 +321,7 @@ Contains most of the procs that are called when a mob is attacked by something
 
 	return TRUE
 
-/mob/living/carbon/human/IgniteMob()
-	. = ..()
-	if(!.)
-		return
+/mob/living/carbon/human/on_ignite()
 	if(!stat && !(species.species_flags & NO_PAIN))
 		emote("scream")
 
@@ -335,11 +336,6 @@ Contains most of the procs that are called when a mob is attacked by something
 	if(prob(75))
 		return
 	emote("scream")
-
-/mob/living/carbon/human/resist_fire(datum/source)
-	spin(30, 1.5)
-	return ..()
-
 
 /mob/living/carbon/human/proc/bloody_hands(mob/living/source, amount = 2)
 	if (istype(gloves))
@@ -408,7 +404,7 @@ Contains most of the procs that are called when a mob is attacked by something
 		return
 	rip_out_heart(user, TRUE)
 
-/mob/living/carbon/human/welder_act(mob/living/user, obj/item/I)
+/mob/living/carbon/human/welder_act(mob/user, obj/item/tool)
 	. = ..()
 
 	if(user.a_intent != INTENT_HELP)
@@ -431,7 +427,7 @@ Contains most of the procs that are called when a mob is attacked by something
 		balloon_alert(user, "busy!")
 		return TRUE
 
-	if(!I.tool_use_check(user, 2))
+	if(!tool.tool_use_check(user, 2))
 		return TRUE
 
 	var/repair_time = 1 SECONDS
@@ -442,12 +438,12 @@ Contains most of the procs that are called when a mob is attacked by something
 	user.visible_message(span_notice("[user] starts to fix some of the dents on [src]'s [affecting.display_name]."),\
 		span_notice("You start fixing some of the dents on [src == user ? "your" : "[src]'s"] [affecting.display_name]."))
 
-	while(I.use_tool(src, user, repair_time, 2, 50, null, BUSY_ICON_BUILD))
+	while(tool.use_tool(src, user, repair_time, 2, 50, null, BUSY_ICON_BUILD))
 		user.visible_message(span_warning("\The [user] patches some dents on [src]'s [affecting.display_name]."), \
 			span_warning("You patch some dents on \the [src]'s [affecting.display_name]."))
 		if(affecting.heal_limb_damage(15, robo_repair = TRUE, updating_health = TRUE))
 			UpdateDamageIcon()
-		if(!I.tool_use_check(user, 2))
+		if(!tool.tool_use_check(user, 2))
 			break
 		if(!affecting.brute_dam)
 			var/previous_limb = affecting

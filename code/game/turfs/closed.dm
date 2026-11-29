@@ -76,13 +76,13 @@
 	xeno_attacker.visible_message(span_xenowarning("\The [xeno_attacker] eats away at the [src.name]!"), \
 	span_xenonotice(BEHEMOTH_ROCK_EATING_MESSAGES), null, 5)
 
-/turf/closed/plasmacutter_act(mob/living/user, obj/item/I)
-	if(!isplasmacutter(I) || user.do_actions)
+/turf/closed/plasmacutter_act(mob/user, obj/item/tool)
+	if(!isplasmacutter(tool) || user.do_actions)
 		return FALSE
 	if(CHECK_BITFIELD(resistance_flags, PLASMACUTTER_IMMUNE) || CHECK_BITFIELD(resistance_flags, INDESTRUCTIBLE))
-		to_chat(user, span_warning("[I] can't cut through this!"))
+		to_chat(user, span_warning("[tool] can't cut through this!"))
 		return FALSE
-	var/obj/item/tool/pickaxe/plasmacutter/plasmacutter = I
+	var/obj/item/tool/pickaxe/plasmacutter/plasmacutter = tool
 	if(!plasmacutter.powered || (plasmacutter.item_flags & NOBLUDGEON))
 		return FALSE
 	if(!plasmacutter.start_cut(user, name, src))
@@ -294,6 +294,14 @@
 	base_icon_state = "junglewall"
 	walltype = "junglewall"
 	open_turf_type = /turf/open/ground/jungle/clear
+	minimap_color = MINIMAP_BLACK
+
+/turf/closed/gm/Initialize(mapload)
+	. = ..()
+	for(var/direction in GLOB.cardinals)
+		var/turf/turf_to_check = get_step(src, direction)
+		if(!isnull(turf_to_check) && !turf_to_check.density && !isspaceturf(turf_to_check))
+			minimap_color = MINIMAP_SOLID
 
 /turf/closed/gm/add_debris_element()
 	AddElement(/datum/element/debris, DEBRIS_LEAF, -40, 5)
@@ -306,15 +314,7 @@
 /turf/closed/gm/dense
 	name = "dense jungle wall"
 	resistance_flags = PLASMACUTTER_IMMUNE|UNACIDABLE
-	minimap_color = MINIMAP_BLACK
 	icon_state = "wall-dense"
-
-/turf/closed/gm/dense/Initialize(mapload)
-	. = ..()
-	for(var/direction in GLOB.cardinals)
-		var/turf/turf_to_check = get_step(src, direction)
-		if(!isnull(turf_to_check) && !turf_to_check.density && !isspaceturf(turf_to_check))
-			minimap_color = MINIMAP_SOLID
 
 //Orange Border (What else am I meant to call it?)
 /turf/closed/perimeter

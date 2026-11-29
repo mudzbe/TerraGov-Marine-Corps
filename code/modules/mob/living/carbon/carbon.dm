@@ -69,7 +69,7 @@
 
 /mob/living/carbon/proc/do_vomit()
 	adjust_stagger(3 SECONDS)
-	add_slowdown(3)
+	slowdown(3)
 
 	visible_message("<spawn class='warning'>[src] throws up!","<spawn class='warning'>You throw up!", null, 5)
 	playsound(loc, 'sound/effects/splat.ogg', 25, TRUE, 7)
@@ -147,7 +147,7 @@
 /mob/living/carbon/throw_item(atom/target, obj/item/override_item)
 	. = ..()
 	throw_mode_off()
-	if(is_ventcrawling) //NOPE
+	if(HAS_TRAIT(src, TRAIT_MOVE_VENTCRAWLING)) //NOPE
 		return FALSE
 	if(stat || !target)
 		return FALSE
