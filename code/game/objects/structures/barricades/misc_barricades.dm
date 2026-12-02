@@ -94,6 +94,17 @@
 	hit_sound = "sound/effects/metalhit.ogg"
 	base_icon_state = "concrete"
 
+/obj/structure/barricade/concrete/attackby(obj/item/I, mob/user, params)
+	. = ..()
+
+
+/obj/structure/barricade/concrete/cured
+	name = "reinforced concrete barricade"
+	desc = "A hardcrete reinforced barricade, it is immovable without a power loader. Cannot be wired."
+	max_integrity = 3000
+	soft_armor = list(MELEE = 0, BULLET = 80, LASER = 80, ENERGY = 100, BOMB = 0, BIO = 0, FIRE = 0, ACID = 0)
+	interaction_flags = INTERACT_OBJ_DEFAULT|INTERACT_POWERLOADER_PICKUP_ALLOWED_BYPASS_ANCHOR
+
 /*----------------------*/
 // SANDBAGS
 /*----------------------*/

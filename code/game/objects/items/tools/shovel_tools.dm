@@ -14,7 +14,7 @@
 	attack_verb = list("bashes", "bludgeons", "thrashes", "whacks")
 	var/dirt_overlay = "shovel_overlay"
 	var/folded = FALSE
-	var/dirt_type = NO_DIRT // 0 for no dirt, 1 for brown dirt, 2 for snow, 3 for big red, 4 for basalt(lava-land).
+	var/dirt_type = NO_DIRT
 	var/shovelspeed = 15
 	var/dirt_amt = 0
 	var/dirt_amt_per_dig = 5
@@ -33,19 +33,18 @@
 			I.color = "#EBEBEB"
 		if(DIRT_TYPE_LAVALAND)
 			I.color = "#7A6D6A"
+		if(DIRT_TYPE_CONCRETE)
+			I.color = "#5f5f5f"
 	. += I
 
 /obj/item/tool/shovel/examine(mob/user)
 	. = ..()
 	if(dirt_amt)
-		var/dirt_name = dirt_type == DIRT_TYPE_SNOW ? "snow" : "dirt"
-		. += "It holds [dirt_amt] layer\s of [dirt_name]."
+		. += "It holds [dirt_amt] layer\s of [dirt_type]."
 
 /obj/item/tool/shovel/attack_self(mob/user)
-
 	if(dirt_amt)
-		var/dirt_name = dirt_type == DIRT_TYPE_SNOW ? "snow" : "dirt"
-		balloon_alert(user, "dumping [dirt_name]")
+		balloon_alert(user, "dumping [dirt_type]")
 		if(dirt_type == DIRT_TYPE_SNOW)
 			var/turf/T = get_turf(user.loc)
 			var/obj/item/stack/snow/S = locate() in T
@@ -70,7 +69,7 @@
 	var/turf/target_turf = target
 
 	if(dirt_amt)
-		balloon_alert(user, "dumping [dirt_type == DIRT_TYPE_SNOW ? "snow" : "dirt"]")
+		balloon_alert(user, "dumping [dirt_type]")
 		playsound(user.loc, SFX_RUSTLE, 30, 1, 6)
 		if(dirt_type == DIRT_TYPE_SNOW)
 			var/obj/item/stack/snow/S = locate() in target_turf
@@ -107,6 +106,18 @@
 	dirt_amt = transf_amt
 	dirt_type = turfdirt
 	update_appearance(UPDATE_ICON)
+
+///Remove material from a shovel
+/obj/item/tool/shovel/proc/remove_material(var/amount)
+	dirt_amt -= amount
+	if(dirt_amt == 0)
+		dirt_type = NO_DIRT
+		update_icon()
+	return
+
+///Does the shovel have conrete? True or false
+/obj/item/tool/shovel/proc/has_concrete()
+	return ((dirt_amt > 0) && dirt_type == DIRT_TYPE_CONCRETE)
 
 /obj/item/tool/shovel/spade
 	name = "spade"

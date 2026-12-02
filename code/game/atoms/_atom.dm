@@ -949,6 +949,14 @@ directive is properly returned.
 		return
 	return acid_list[1]
 
+///Removes all acid on an atom
+/atom/proc/remove_acid()
+	var/list/acid_list = get_self_acid()
+	if(!acid_list)
+		return
+	for(var/acid in acid_list)
+		qdel(acid)
+
 ///returns if we can melt an object, but also the speed at which it happens. 1 just means we melt it. 0,5 means we need a higher strength acid. higher than 1 just makes it melt faster
 /atom/proc/dissolvability(acid_strength)
 	return 1

@@ -26,6 +26,11 @@ ENGINEERING
 	contains = list(/obj/item/stack/sheet/plasteel/large_stack)
 	cost = 400
 
+/datum/supply_packs/engineering/concrete
+	name = "Concrete bag"
+	contains = list(/obj/item/concrete_bag)
+	cost = 80
+
 /datum/supply_packs/engineering/glass50
 	name = "50 glass sheets"
 	contains = list(/obj/item/stack/sheet/glass/glass/large_stack)
