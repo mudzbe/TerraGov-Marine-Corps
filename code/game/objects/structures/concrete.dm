@@ -144,13 +144,27 @@
 	)
 	AddElement(/datum/element/connect_loc, connections)
 
+/obj/structure/concrete/tile_frame/finish_curing()
+	RemoveElement(/datum/element/connect_loc)
+	. = ..()
+
 ///Effects applied to anything that lands in the concrete
 /obj/structure/concrete/tile_frame/proc/on_loc_entered(datum/source, atom/movable/crosser)
 	SIGNAL_HANDLER
-	if(!isliving(crosser))
+	if(isliving(crosser))
+		var/mob/living_target = crosser
+		if(living_target.throwing || crosser.buckled)
+			return
+		if(living_target.pass_flags & PASS_LOW_STRUCTURE)
+			return
+		if(living_target.lying_angle)
+			return
+		living_target.next_move_slowdown += (living_target.get_liquid_slowdown()*4)
 		return
-	var/mob/living_target = crosser
-	living_target.next_move_slowdown += (living_target.get_liquid_slowdown()*4)
+
+	if(isvehicle(crosser))
+		var/obj/vehicle/vehicle = crosser
+		COOLDOWN_INCREMENT(vehicle, cooldown_vehicle_move, CONCRETE_WET_VEHICLE_SLOWDOWN)
 
 /obj/structure/concrete/barricade_frame
 	name = "uncured concrete barricade frame"

@@ -93,7 +93,7 @@
 	destroyed_stack_amount = 0
 	hit_sound = "sound/effects/metalhit.ogg"
 	base_icon_state = "concrete"
-	var/health_per_concrete = CAMPAIGN_CONCRETE_HEALTH_PER_CONCRETE
+	var/health_per_concrete = CAMPAIGN_CONCRETE_BARRICADE_HEALTH_REPAIR_PER_CONCRETE
 	var/acid_nuetralization_cost = CONCRETE_BARRICADE_ACID_NEUTRALIZATION_COST
 
 /obj/structure/barricade/concrete/attackby(obj/item/I, mob/user, params)
@@ -129,7 +129,7 @@
 	max_integrity = 3000
 	soft_armor = list(MELEE = 0, BULLET = 80, LASER = 80, ENERGY = 100, BOMB = 0, BIO = 0, FIRE = 0, ACID = 0)
 	interaction_flags = INTERACT_OBJ_DEFAULT|INTERACT_POWERLOADER_PICKUP_ALLOWED_BYPASS_ANCHOR
-	health_per_concrete = CONCRETE_CONCRETE_HEALTH_PER_CONCRETE
+	health_per_concrete = CONCRETE_BARRICADE_HEALTH_REPAIR_PER_CONCRETE
 
 /*----------------------*/
 // SANDBAGS
