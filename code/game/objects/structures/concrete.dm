@@ -5,7 +5,7 @@
 	density = FALSE
 	anchored = TRUE
 	icon_state = "concrete_half_wet"
-	icon = 'icons/turf/concrete_tile.dmi'
+	icon = 'icons/obj/structures/concrete_molds.dmi'
 	resistance_flags = XENO_DAMAGEABLE
 	layer = OBJ_LAYER
 	max_integrity = 15
@@ -17,6 +17,7 @@
 	var/repair_cost = 1
 	var/build_action = CONCRETE_BUILDING1_CONCRETE
 	var/half_wet_state = "concrete_half_wet"
+	var/poured_state = "concrete_wet"
 	var/cured_object = /turf/open/floor/concrete
 	//Health vars
 	var/curing_health = 15
@@ -45,6 +46,7 @@
 ///This proc finishes the curing process and spawns a cured concrete object
 /obj/structure/concrete/proc/finish_curing()
 	new cured_object(loc)
+	qdel(src)
 
 ///Change construction state
 /obj/structure/concrete/proc/attempt_construction(action, mob/user, obj/item/item)
@@ -70,13 +72,14 @@
 				build_action = CONCRETE_BUILDING1_CURING
 				start_curing()
 				modify_max_integrity(curing_health)
+				icon_state = poured_state
 
 		if(CONCRETE_BUILDING1_REINFORCEMENT)
 			var/obj/item/stack/sheet/stack = item
 			if(stack.amount < reinforcement_needed)
 				return
 			to_chat(user, span_notice("Now adding metal support rods..."))
-			if(!do_after(user, 4 SECONDS * user.skills.getRating(SKILL_ENGINEER), NONE, src, BUSY_ICON_BUILD))
+			if(!do_after(user, 4 SECONDS /(user.skills.getRating(SKILL_ENGINEER) + 1), NONE, src, BUSY_ICON_BUILD))
 				return
 			if(QDELETED(stack) || stack.amount < reinforcement_needed)
 				return
@@ -103,11 +106,13 @@
 			return
 
 		if(build_action == CONCRETE_BUILDING1_CONCRETE)
-			attempt_construction(CONCRETE_BUILDING1_CONCRETE)
+			attempt_construction(CONCRETE_BUILDING1_CONCRETE, user, shovel)
 
-	if(!istype(I, reinforcement))
+	if(istype(I, reinforcement))
 		if(build_action < CONCRETE_BUILDING1_REINFORCEMENT)
 			balloon_alert(user, span_notice("Reinforcement isn't needed."))
+		else if(build_action == CONCRETE_BUILDING1_REINFORCEMENT)
+			attempt_construction(CONCRETE_BUILDING1_REINFORCEMENT, user, I)
 
 /obj/structure/concrete/examine(mob/user)
 	. = ..()
@@ -123,10 +128,8 @@
 
 /obj/structure/concrete/tile_frame
 	name = "uncured concrete tile frame"
-	desc = "A concrete tile frame waiting to sprout into a"
-	icon = 'icons/turf/concrete_tile.dmi'
-	icon_state = "concrete_wet"
-	half_wet_state = "concrete_half_wet"
+	desc = "A concrete tile frame under construction."
+	icon_state = "tile_frame"
 	cured_object = /turf/open/floor/concrete
 	cure_time = 30 SECONDS
 	var/static/list/default_connections = list(
@@ -147,9 +150,13 @@
 
 /obj/structure/concrete/barricade_frame
 	name = "uncured concrete barricade frame"
-	icon = 'icons/obj/structures/concrete_molds.dmi'
-	desc = "A hardcrete reinforced barricade, it is immovable without a power loader. Cannot be wired."
+	icon_state = "cade_frame"
+	poured_state = "cade_frame_wet"
+	half_wet_state = "cade_frame_half_wet"
+	desc = "A hardcrete reinforced barricade under construction, it will be immovable without a power loader. Cannot be wired."
 	density = TRUE
+	build_action = CONCRETE_BUILDING1_REINFORCEMENT
+	reinforcement_needed = 4
 	layer = BELOW_OBJ_LAYER
 	atom_flags = ON_BORDER
 	obj_flags = CAN_BE_HIT | IGNORE_DENSITY | BLOCKS_CONSTRUCTION_DIR

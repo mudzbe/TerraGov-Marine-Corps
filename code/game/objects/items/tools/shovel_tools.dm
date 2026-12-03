@@ -82,7 +82,7 @@
 		return
 
 	var/turfdirt = target_turf.get_dirt_type()
-	if(!turfdirt)
+	if(turfdirt == NO_DIRT)
 		return
 	if(turfdirt == DIRT_TYPE_SNOW)
 		var/turf/open/floor/plating/ground/snow/ST = target_turf
@@ -112,7 +112,7 @@
 	dirt_amt -= amount
 	if(dirt_amt == 0)
 		dirt_type = NO_DIRT
-		update_icon()
+		update_appearance(UPDATE_ICON)
 	return
 
 ///Does the shovel have conrete? True or false

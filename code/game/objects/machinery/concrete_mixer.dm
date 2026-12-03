@@ -4,6 +4,7 @@
 	icon = 'icons/obj/machines/concrete_mixer.dmi'
 	icon_state = "mixer_undeployed_empty"
 	anchored = FALSE
+	density = TRUE
 	use_power = ACTIVE_POWER_USE
 	wrenchable = TRUE
 	active_power_usage = 500
@@ -73,13 +74,15 @@
 				balloon_alert(user, span_warning("My [ET.name] is already full."))
 				return
 
-			if(!do_after(user, 3 SECONDS, NONE, src, BUSY_ICON_HOSTILE))
+			if(!do_after(user, 2 SECONDS, NONE, src, BUSY_ICON_HOSTILE))
 				return
 
 			concrete_transfer = min(ET.dirt_amt_per_dig - ET.dirt_amt, mixed_cement)
+			mixed_cement -= concrete_transfer
 			ET.dirt_amt += concrete_transfer
 			ET.dirt_type = DIRT_TYPE_CONCRETE
-			ET.update_icon_state()
+			ET.update_appearance(UPDATE_ICON)
+			update_icon_state()
 			balloon_alert(user, span_notice("You take [concrete_transfer] layers of concrete from the [name]."))
 			user.visible_message(span_notice("[user] shovels concrete from the [name]."))
 
@@ -93,7 +96,7 @@
 				balloon_alert(user, span_notice("The [name] is full."))
 				return
 
-			if(!do_after(user, 3 SECONDS, NONE, src, BUSY_ICON_BUILD))
+			if(!do_after(user, 1 SECONDS, NONE, src, BUSY_ICON_BUILD))
 				return
 
 			concrete_transfer = min(ET.dirt_amt, max_cement - mixed_cement - dry_cement)
@@ -167,8 +170,8 @@
 	playsound(loc, 'sound/machines/ping.ogg', 25, 1, MEDIUM_SOUND_RANGE)
 
 	start_processing()
-	update_icon_state()
 	running = TRUE
+	update_icon_state()
 	say("Starting concrete mixing.")
 	var/duration = (dry_cement / mixing_speed) SECONDS
 	mixing_timer = addtimer(CALLBACK(src, PROC_REF(finish_mixing)), duration, TIMER_STOPPABLE)

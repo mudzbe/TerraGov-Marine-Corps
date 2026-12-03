@@ -10,12 +10,12 @@
 	icon_state = pick("concrete_0", "concrete_1", "concrete_2")
 
 	var/static/list/connections = list(
-		COMSIG_FIND_FOOTSTEP_SOUND = TYPE_PROC_REF(/atom/movable, footstep_override),
-		COMSIG_ATOM_ENTERED = PROC_REF(on_loc_entered),
+		COMSIG_ATOM_ENTERED = PROC_REF(on_loc_entered)
 	)
 	AddElement(/datum/element/connect_loc, connections)
 
 /turf/open/floor/concrete/proc/on_loc_entered(datum/source, atom/movable/crosser)
+	SIGNAL_HANDLER
 	if(!isxeno(crosser))
 		return
 	if(crosser.throwing || crosser.buckled)
