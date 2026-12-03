@@ -108,7 +108,7 @@
 	update_appearance(UPDATE_ICON)
 
 ///Remove material from a shovel
-/obj/item/tool/shovel/proc/remove_material(var/amount)
+/obj/item/tool/shovel/proc/remove_material(amount)
 	dirt_amt -= amount
 	if(dirt_amt == 0)
 		dirt_type = NO_DIRT
@@ -118,6 +118,19 @@
 ///Does the shovel have conrete? True or false
 /obj/item/tool/shovel/proc/has_concrete()
 	return ((dirt_amt > 0) && dirt_type == DIRT_TYPE_CONCRETE)
+
+///Use concrete to neutralize acid from an object
+/obj/item/tool/shovel/proc/try_remove_acid(acid_nuetralization_cost, mob/user)
+	if(dirt_amt < acid_nuetralization_cost)
+		balloon_alert(user, span_notice("You dont have enough concrete to neutralize the acid. You need [acid_nuetralization_cost] concrete."))
+	else
+		remove_material(acid_nuetralization_cost)
+		remove_acid()
+		return
+
+// ///Use concrete to repair an object
+// /obj/item/tool/shovel/proc/try_repair_object(repair_cost)
+// 	if(dirt_amt)
 
 /obj/item/tool/shovel/spade
 	name = "spade"

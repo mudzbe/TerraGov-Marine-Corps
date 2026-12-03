@@ -93,10 +93,27 @@
 	destroyed_stack_amount = 0
 	hit_sound = "sound/effects/metalhit.ogg"
 	base_icon_state = "concrete"
+	var/repair_cost = CAMPAIGN_CONCRETE_BARRICADE_REPAIR_COST
+	var/acid_nuetralization_cost = CONCRETE_BARRICADE_ACID_NEUTRALIZATION_COST
 
 /obj/structure/barricade/concrete/attackby(obj/item/I, mob/user, params)
 	. = ..()
+	if(istype(I, /obj/item/tool/shovel))
+		var/obj/item/tool/shovel/shovel = I
 
+		if(!shovel.has_concrete())
+			return
+
+		if(get_self_acid())
+			shovel.try_remove_acid(acid_nuetralization_cost)
+
+		var/health = obj_integrity/max_integrity
+		var/concrete_needed = ROUND_UP(repair_cost - health*repair_cost)
+		var/concrete_transfer = min(shovel.dirt_amt, concrete_needed)
+		var/repair_percentage = concrete_transfer/repair_cost
+
+		shovel.remove_material(concrete_transfer)
+		repair_damage((max_integrity-obj_integrity)*repair_percentage, user)
 
 /obj/structure/barricade/concrete/cured
 	name = "reinforced concrete barricade"
@@ -104,6 +121,7 @@
 	max_integrity = 3000
 	soft_armor = list(MELEE = 0, BULLET = 80, LASER = 80, ENERGY = 100, BOMB = 0, BIO = 0, FIRE = 0, ACID = 0)
 	interaction_flags = INTERACT_OBJ_DEFAULT|INTERACT_POWERLOADER_PICKUP_ALLOWED_BYPASS_ANCHOR
+	repair_cost = CONCRETE_CURED_BARRICADE_REPAIR_COST
 
 /*----------------------*/
 // SANDBAGS

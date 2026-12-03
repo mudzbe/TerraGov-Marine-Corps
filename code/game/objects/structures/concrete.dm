@@ -96,12 +96,7 @@
 			return
 
 		if(get_self_acid())
-			if(shovel.dirt_amt < repair_cost)
-				balloon_alert(user, span_notice("You dont have enough concrete to repair [name]. You need [repair_cost] concrete."))
-			else
-				shovel.remove_material(repair_cost)
-				remove_acid()
-				return
+			shovel.try_remove_acid(acid_nuetralization_cost)
 
 		if(build_action != CONCRETE_BUILDING1_CONCRETE && build_action != CONCRETE_BUILDING1_CURING)
 			balloon_alert(user, span_notice("Concrete isn't added at this stage."))
@@ -164,3 +159,5 @@
 	max_integrity = 80
 	barrier_flags = HANDLE_BARRIER_CHANCE
 	cured_object = /obj/structure/barricade/concrete/cured
+	curing_health = 200
+	acid_nuetralization_cost = CONCRETE_BARRICADE_ACID_NEUTRALIZATION_COST
