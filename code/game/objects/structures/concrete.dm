@@ -4,7 +4,7 @@
 	name = "uncured concrete frame"
 	density = FALSE
 	anchored = TRUE
-	icon_state = "concrete_half_wet"
+	icon_state = "tile_frame"
 	icon = 'icons/obj/structures/concrete_molds.dmi'
 	resistance_flags = XENO_DAMAGEABLE
 	layer = OBJ_LAYER
@@ -60,15 +60,18 @@
 				return
 
 			var/concrete_transfer = min(shovel.dirt_amt, concrete_cost-concrete_poured)
+
+			if(!do_after(user, 1 SECONDS, NONE, src, BUSY_ICON_BUILD))
+				return
+			if(QDELETED(shovel) || shovel.dirt_amt < concrete_transfer)
+				return
 			concrete_poured += concrete_transfer
 			shovel.remove_material(concrete_transfer)
 
 			playsound(user.loc, SFX_RUSTLE, 30, 1, SHORT_SOUND_RANGE)
-			balloon_alert(user, span_notice("You shovel [concrete_transfer] layers of concrete into the [name]."))
-			user.visible_message(span_notice("[user] shovels concrete into the [name]."))
 
 			if(concrete_poured == concrete_cost)
-				balloon_alert_to_viewers("[name] begins curing")
+				balloon_alert_to_viewers("[name] begins curing after [user.name] shovels concrete into it")
 				build_action = CONCRETE_BUILDING1_CURING
 				start_curing()
 				modify_max_integrity(curing_health)
@@ -132,21 +135,22 @@
 	icon_state = "tile_frame"
 	cured_object = /turf/open/floor/concrete
 	cure_time = 30 SECONDS
-	var/static/list/default_connections = list(
-		COMSIG_ATOM_ENTERED = PROC_REF(atom_entered),
-	)
+
 
 /obj/structure/concrete/tile_frame/Initialize(mapload)
 	. = ..()
-	RegisterSignal(src, COMSIG_ATOM_ENTERED, PROC_REF(atom_entered), TRUE)
+	var/static/list/connections = list(
+		COMSIG_ATOM_ENTERED = PROC_REF(on_loc_entered),
+	)
+	AddElement(/datum/element/connect_loc, connections)
 
 ///Effects applied to anything that lands in the concrete
-/obj/structure/concrete/tile_frame/proc/atom_entered(datum/source, atom/movable/arrived)
+/obj/structure/concrete/tile_frame/proc/on_loc_entered(datum/source, atom/movable/crosser)
 	SIGNAL_HANDLER
-	if(!isliving(arrived))
+	if(!isliving(crosser))
 		return
-	var/mob/living_target = arrived
-	living_target.next_move_slowdown += (living_target.get_liquid_slowdown())
+	var/mob/living_target = crosser
+	living_target.next_move_slowdown += (living_target.get_liquid_slowdown()*4)
 
 /obj/structure/concrete/barricade_frame
 	name = "uncured concrete barricade frame"

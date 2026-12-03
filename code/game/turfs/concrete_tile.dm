@@ -22,13 +22,6 @@
 		return
 	if(crosser.pass_flags & PASS_LOW_STRUCTURE)
 		return
-	//we don't want to slowdown the crosser if there is something on top of the resin
-	for(var/obj/object in orange(0, crosser))
-		if(!object.density)
-			continue
-		if(object == crosser)
-			continue
-		return
 
 	if(isvehicle(crosser))
 		var/obj/vehicle/vehicle = crosser
