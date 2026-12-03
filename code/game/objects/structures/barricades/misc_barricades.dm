@@ -131,6 +131,11 @@
 	interaction_flags = INTERACT_OBJ_DEFAULT|INTERACT_POWERLOADER_PICKUP_ALLOWED_BYPASS_ANCHOR
 	health_per_concrete = CONCRETE_BARRICADE_HEALTH_REPAIR_PER_CONCRETE
 
+/obj/structure/barricade/concrete/cured/Initialize(mapload, mob/user)
+	. = ..()
+
+
+
 /*----------------------*/
 // SANDBAGS
 /*----------------------*/

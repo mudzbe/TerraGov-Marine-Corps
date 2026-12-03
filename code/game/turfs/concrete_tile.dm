@@ -1,13 +1,16 @@
 /turf/open/floor/concrete
 	name = "concrete tile"
 	desc = "A freshly built concrete tile built by military forces, it speeds up humanoids and vehicles."
-	icon = 'icons/turf/concrete_tile.dmi'
-	icon_state = "concrete_0"
+	icon_state = "tile_frame"
+	icon = 'icons/obj/structures/concrete_molds.dmi'
 
 /turf/open/floor/concrete/Initialize(mapload)
 	. = ..()
-	icon_state = pick("concrete_0", "concrete_1", "concrete_2")
 	RegisterSignals(src, list(COMSIG_TURF_JUMP_ENDED_HERE, COMSIG_TURF_THROW_ENDED_HERE), PROC_REF(atom_entered))
+	var/static/list/connections = list(
+		COMSIG_ATOM_ATTACKBY = PROC_REF(on_loc_entered),
+	)
+	AddElement(/datum/component/concrete, connections)
 
 /turf/open/floor/concrete/Entered(atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	. = ..()

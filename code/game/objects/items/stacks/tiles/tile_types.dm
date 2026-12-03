@@ -97,3 +97,7 @@
 		if(amount <= 0)
 			user.temporarilyRemoveItemFromInventory(src)
 			qdel(src)
+
+/obj/item/stack/tile/concrete_frame
+
+	turf_type = /turf/open/floor/carpet
