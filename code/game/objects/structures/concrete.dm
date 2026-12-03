@@ -27,25 +27,23 @@
 	//Curing Stage vars
 	var/cure_time = 30 SECONDS
 	var/cure_timer
-	var/paused_time = 0
 
 	//RegisterSignal(src, COMSIG_ATOM_GET_SELF_ACID, PROC_REF(pause_curing))
 
 ///This proc starts the curing process for the concrete
 /obj/structure/concrete/proc/start_curing()
-	if(cure_timer)//if the concrete curetimer has been paused
-		cure_time = cure_timer
 	cure_timer = addtimer(CALLBACK(src, PROC_REF(finish_curing)), cure_time, TIMER_STOPPABLE)
 
 /obj/structure/concrete/proc/pause_curing()
 	if(!timeleft(cure_timer))
 		return
-	paused_time = timeleft(cure_timer) + interruption_delay
+	cure_time = timeleft(cure_timer) + interruption_delay
 	deltimer(cure_timer)
 
 ///This proc finishes the curing process and spawns a cured concrete object
 /obj/structure/concrete/proc/finish_curing()
-	new cured_object(loc)
+	var/obj/obj = new cured_object(loc)
+	obj.dir = dir
 	qdel(src)
 
 ///Change construction state
